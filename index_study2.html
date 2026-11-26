@@ -136,7 +136,7 @@ body {
 .pair-title { font-size:18px; font-weight:600; color:#333; }
 .story-box { width:100%; background:white; border-radius:12px; padding:11px 15px; font-size:16px; line-height:1.72; color:#333; border:2px solid #F0EDE8; }
 .sent { display:inline; border-radius:4px; padding:1px 2px; transition:background .3s; }
-.sent.hi { background:#FFF3B0; }
+.sent.hi { }  /* highlight removed per AF feedback */
 .story-btns { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; width:100%; }
 .q-header { width:100%; background:linear-gradient(135deg,#4776e6,#8e54e9); border-radius:11px; padding:8px 14px; color:white; font-size:14px; display:flex; align-items:center; gap:6px; }
 .q-box { width:100%; background:#F8F4FF; border-radius:13px; padding:12px 16px; font-size:16px; line-height:1.6; color:#333; border:3px solid #C9B8F0; text-align:center; min-height:66px; display:flex; align-items:center; justify-content:center; }
@@ -434,9 +434,9 @@ const AUDIO_MAP = {
   practice_2_good: 'audio_practice_2_good.mp3',
   practice_2_fix:  'audio_practice_2_fix.mp3',
   practice_2: 'audio_practice_2.mp3',
-  welcome:       'audio_welcome.mp3',
+  welcome:       'audio_welcome_s2.mp3',
   name_needed:   'audio_name_needed.mp3',
-  intro:         'audio_intro.mp3',
+  intro:         'audio_intro_s2.mp3',
   okay_now_what: 'audio_okay_now_what.mp3',
   you_picked:    'audio_you_picked.mp3',
   sure_yes:      'audio_sure_yes.mp3',
@@ -606,12 +606,12 @@ const OPTION_DEFS = {
   NEW_AR_WORK:{model:'AR',png:'NEWARwork.png',text:'{other} does the work, and {boss} tells {other} what to do.'}
 };
 const TRIALS_2AFC = {
-  7:[{d:'giving',a:'CS3',b:'EM6',type:'conf'},{d:'making',a:'NEW_CS_WORK',b:'NEW_AR_WORK',type:'conf'},{d:'deciding',a:'EM5',b:'AR1',type:'expl'}],
-  3:[{d:'mealtime',a:'CS1',b:'AR7',type:'conf'},{d:'things',a:'CS5',b:'EM7',type:'conf'},{d:'chair',a:'NEW_EM_CHAIR',b:'AR8',type:'expl'}],
-  5:[{d:'things',a:'EM3',b:'CS5',type:'conf'},{d:'mealtime',a:'EM4',b:'AR7',type:'conf'},{d:'deciding',a:'NEW_CS_DECIDE',b:'AR1',type:'expl'}],
-  8:[{d:'making',a:'NEW_EM_WORK',b:'NEW_AR_WORK',type:'conf'},{d:'deciding',a:'EM5',b:'NEW_CS_DECIDE',type:'conf'},{d:'chair',a:'NEW_CS_CHAIR',b:'AR8',type:'expl'}],
-  6:[{d:'chair',a:'AR8',b:'NEW_EM_CHAIR',type:'conf'},{d:'things',a:'NEW_AR_THINGS',b:'CS5',type:'conf'},{d:'giving',a:'EM6',b:'CS3',type:'expl'}],
-  4:[{d:'mealtime',a:'AR7',b:'CS1',type:'conf'},{d:'deciding',a:'AR6',b:'EM5',type:'conf'},{d:'things',a:'EM3',b:'CS5',type:'expl'}]
+  3:[{d:'mealtime',a:'CS1',b:'EM4',type:'conf'},{d:'deciding',a:'NEW_CS_DECIDE',b:'AR6',type:'conf'},{d:'chair',a:'NEW_EM_CHAIR',b:'AR8',type:'expl'}],
+  7:[{d:'chair',a:'NEW_CS_CHAIR',b:'NEW_EM_CHAIR',type:'conf'},{d:'making',a:'NEW_CS_WORK',b:'NEW_AR_WORK',type:'conf'},{d:'deciding',a:'EM5',b:'AR1',type:'expl'}],
+  5:[{d:'mealtime',a:'EM4',b:'AR7',type:'conf'},{d:'deciding',a:'EM5',b:'NEW_CS_DECIDE',type:'conf'},{d:'things',a:'CS5',b:'NEW_AR_THINGS',type:'expl'}],
+  8:[{d:'chair',a:'NEW_EM_CHAIR',b:'AR8',type:'conf'},{d:'making',a:'NEW_EM_WORK',b:'NEW_CS_WORK',type:'conf'},{d:'deciding',a:'NEW_CS_DECIDE',b:'AR1',type:'expl'}],
+  4:[{d:'mealtime',a:'AR7',b:'CS1',type:'conf'},{d:'deciding',a:'AR6',b:'EM5',type:'conf'},{d:'things',a:'EM3',b:'CS5',type:'expl'}],
+  6:[{d:'chair',a:'AR8',b:'NEW_CS_CHAIR',type:'conf'},{d:'making',a:'NEW_AR_WORK',b:'NEW_EM_WORK',type:'conf'},{d:'giving',a:'EM6',b:'CS3',type:'expl'}]
 };
 function itemPng(id){
   if (OPTION_DEFS[id].png) return OPTION_DEFS[id].png;
@@ -687,8 +687,8 @@ const ALL_VIGNETTES = [
     scene: 'throne_a',
     parts: [
       'Wex has a special glow-mark on their arm — it shines brighter than the marks on Plara\'s arm.',
-      'When Wex and Plara need to choose which cave to explore or which activity to do, Wex decides and Plara agrees without question.',
-      'At every meal, Wex picks their food first and takes as much as they want. Plara waits quietly until Wex is completely finished.'
+      'Wherever Wex and Plara go, Wex always goes first — through the cave door, down the path, into the splash-pond. Plara always follows behind.',
+      'When Wex is talking, Plara waits quietly and never interrupts. When Plara is talking, Wex can interrupt whenever they want.'
     ]
   },
   {
@@ -698,8 +698,8 @@ const ALL_VIGNETTES = [
     scene: 'market_b',
     parts: [
       'Nuu and Glim swap stones every single day. Whatever Nuu gives to Glim, Glim makes sure to give something of the same size to Nuu before they head home.',
-      'Last moon-cycle, Glim helped Nuu carry heavy glow-rocks for an afternoon. So the very next day, Nuu helped Glim carry supplies for exactly the same amount of time.',
-      'When they work on things together, they talk about it if one of them did more, and always find a way to balance things out.'
+      'Last moon-cycle, Glim watered Nuu\'s bloom-vines for a whole afternoon. So the very next day, Nuu watered Glim\'s vines for exactly the same amount of time.',
+      'If one of them ever ends up with more of anything, they talk about it and find a way to make it even again.'
     ]
   },
   {
@@ -708,8 +708,8 @@ const ALL_VIGNETTES = [
     char2: { name: 'Vebb', img: 'Asset%2038.png', hair: '#FFD84D', shirt: '#3498DB', pants: '#154360', style: 'short' },
     scene: 'cave_a',
     parts: [
-      'Tazo speaks first, eats first, and chooses first — always.',
-      'When they find a new glow crystal in the cave, Tazo inspects it first and decides whether to keep it or leave it.',
+      'Tazo rests on the high soft ledge of the cave. Vebb rests down near the door.',
+      'When they find a new glow crystal, Vebb brings it straight to Tazo. Tazo looks at it for as long as they want before Vebb may hold it.',
       'When visitors come to the cave, they greet Tazo first and ask Tazo\'s permission before they enter the cave.'
     ]
   },
@@ -720,7 +720,7 @@ const ALL_VIGNETTES = [
     scene: 'home_b',
     parts: [
       'Mip and Creel have shared the same floating pod for as long as either of them can remember.',
-      'When Creel is hungry, they help themselves to Mip\'s food without asking — and when Mip wants to use Creel\'s glow-brush, they just pick it up. There is no mine and yours between them.',
+      'When Creel is cold, they wrap up in Mip\'s sleep-blanket without asking — and when Mip wants to use Creel\'s glow-brush, they just pick it up. There is no mine and yours between them.',
       'When others ask whose pod it is, Mip and Creel always answer: "It is ours."'
     ]
   },
@@ -732,7 +732,7 @@ const ALL_VIGNETTES = [
     parts: [
       'Yobi and Gorp always swap star-fruits at the start of each new day. If Yobi brings a red one, Gorp makes sure to bring a red one back.',
       'When they used the zibble device last week, they used a sand-timer to make sure neither one used it for longer than the other.',
-      'After Gorp missed a day of helping carry supplies, they carried a double load the next day to make things even again.'
+      'When they play the echo-game in the canyon, they count their shouts, so each one gets exactly the same number of turns to shout.'
     ]
   },
   {
@@ -1782,7 +1782,7 @@ function renderWelcome() {
   </div>`:''}
   <div class="screen" style="justify-content:center;text-align:center;padding-top:14px">
     <div class="wt">Relationship Detective!</div>
-    <div class="ws">Can you figure out how these people who live far away act toward each other?</div>
+    <div class="ws">Can you figure out how these people who live far away from where you live act toward each other?</div>
     <div class="illus" style="max-width:330px">${welcomeSVG(pool[wi1],pool[wi2])}</div>
     <button id="unlockBtn" class="unlock-btn" onclick="unlockAudio('welcome')">
       🔊 Tap here to turn on sound!
@@ -1822,12 +1822,10 @@ function renderIntro() {
     <div style="font-size:44px">🕵️</div>
     <div style="font-size:22px;font-weight:600;color:#333">Here is how to play!</div>
     <div class="info-box" style="font-size:14px;line-height:1.75">
-      I will tell you about <strong>two people who live far away</strong> and how they act toward each other.<br><br>
+      I will tell you about <strong>two people who live far away from where you live</strong> and how they act toward each other.<br><br>
       <em>These people might do things differently from the way you do things — but that is okay!</em><br><br>
-      Then I will ask — <strong>would those same two people act that way in another situation?</strong><br><br>
-      <strong>Press the big thumb UP for YES</strong><br>
-      <strong>Press the big thumb DOWN for NO</strong><br><br>
-      After you pick YES or NO, I will ask <strong>how sure you are</strong> using big and small thumbs.<br><br>
+      After each story, I will show you <strong>two pictures</strong>, and you get to pick:<br>
+      <strong>which one do you think those same two people do?</strong><br><br>
       <strong>There are no wrong answers — just your best guess!</strong>
     </div>
     <div style="font-size:13px;color:#bbb">When you are ready, we will start with the first pair.</div>
@@ -2307,7 +2305,7 @@ function renderEnd() {
     <div class="end-trophy-wrap">${trophySVG()}</div>
     <div class="end-title">Thank you, ${escHtml(nm)}!</div>
     ${starTransHTML(S.stars,VIGNETTES.length)}
-    <div class="end-sub" style="margin-top:4px">You answered questions about all ${VIGNETTES.length} pairs of people who live far away.</div>
+    <div class="end-sub" style="margin-top:4px">You answered questions about all ${VIGNETTES.length} pairs of people who live far away from where you live.</div>
     <div style="font-size:18px;color:#333;font-weight:600;margin-top:14px;max-width:480px;line-height:1.6;padding:14px 20px;background:#F8F4FF;border-radius:14px;border:3px solid #C9B8F0;text-align:center">
       If your parent isn't with you, please go get them so we can do the last steps of the study.
     </div>

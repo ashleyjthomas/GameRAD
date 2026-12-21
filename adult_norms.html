@@ -874,8 +874,9 @@ const app=document.getElementById('app');
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
 function fill(t,v){const boss=v.model==='AR'?v.c1:v.c1; const other=v.c2;
   return t.replaceAll('{char1}',v.c1).replaceAll('{char2}',v.c2).replaceAll('{boss}',boss).replaceAll('{other}',other);}
-function postRow(row){ if(!SHEETS_URL){console.log('row',row);return;}
-  fetch(SHEETS_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/json'},body:JSON.stringify({rows:[row]})}).catch(e=>{});}
+function postRow(row){ postRows([row]); }
+function postRows(rws){ if(!SHEETS_URL){rws.forEach(r=>console.log('row',r));return;}
+  fetch(SHEETS_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/json'},body:JSON.stringify({rows:rws})}).catch(e=>{});}
 function row(extra){ return Object.assign({CHSResponseID:'',ParticipantID:PID,ChildName:'ADULT',Age:'adult',
   Type:'',VignetteID:'',VignetteModel:'',QuestionIndex:'',QuestionModel:'',ItemID:'',IsCongruent:'',Answer:'',
   InitialYesNo:'',KeyedAnswer:'',Correct:'',ModelIDChosen:'',ModelIDCorrect:'',ModelIDCertainty:'',
@@ -965,15 +966,16 @@ function likPage(){const vid=likVids[vi]; const v=C.vigs[vid];
    <div class="scalelab"><span>definitely would not</span><span class="val" id="v${i}">50</span><span>definitely would</span></div></div>`).join('')}
  <button class="primary" onclick="likSubmit('${vid}',${items.length})">Submit ratings</button></div>`;
  window.scrollTo(0,0);}
-function likSubmit(vid,n){const v=C.vigs[vid];
+function likSubmit(vid,n){const v=C.vigs[vid]; const batch=[];
  for(let i=0;i<n;i++){const el=document.getElementById('s'+i);
    if(el.dataset.item.startsWith('__CHECK__')){
      const tgt=el.dataset.item.slice(9);
-     postRow(row({Type:'adult-check-slider',VignetteID:vid,Answer:el.value,KeyedAnswer:tgt,
+     batch.push(row({Type:'adult-check-slider',VignetteID:vid,Answer:el.value,KeyedAnswer:tgt,
        Correct:String(Math.abs(Number(el.value)-Number(tgt))<=2).toUpperCase()}));
    } else {
-     postRow(row({Type:'adult-lik',VignetteID:vid,VignetteModel:v.model,QuestionIndex:String(i+1),
+     batch.push(row({Type:'adult-lik',VignetteID:vid,VignetteModel:v.model,QuestionIndex:String(i+1),
       QuestionModel:model(el.dataset.item),ItemID:el.dataset.item,Answer:el.value}));}}
+ postRows(batch);
  vi++; if(vi<2){render();} else {stage=4;render();}}
 function done(){app.innerHTML=`<div class="card"><h1>All done — thank you!</h1>
 <p>Your completion code is: <b>RELDET-ADULT-2026</b></p></div>`;

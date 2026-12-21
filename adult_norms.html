@@ -12,6 +12,8 @@ button.primary:disabled{opacity:.4}
 .opt{display:block;width:100%;text-align:left;background:#fff;border:2px solid #d8d8d8;border-radius:12px;padding:14px 16px;font-size:15.5px;margin:8px 0;cursor:pointer;line-height:1.4}
 .opt:hover{border-color:#2d6cdf}
 .likrow{margin:14px 0;padding:10px 0;border-bottom:1px solid #eee}
+.likrow.untouched input[type=range]{opacity:.45}
+.likrow.missing{background:#fff3cd;border-radius:8px;padding:10px 8px}
 .likrow .txt{font-size:14.5px;line-height:1.4;margin-bottom:6px}
 input[type=range]{width:100%}
 .scalelab{display:flex;justify-content:space-between;font-size:11px;color:#888}
@@ -875,8 +877,10 @@ const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()
 function fill(t,v){const boss=v.model==='AR'?v.c1:v.c1; const other=v.c2;
   return t.replaceAll('{char1}',v.c1).replaceAll('{char2}',v.c2).replaceAll('{boss}',boss).replaceAll('{other}',other);}
 function postRow(row){ postRows([row]); }
+let postQ=Promise.resolve();
 function postRows(rws){ if(!SHEETS_URL){rws.forEach(r=>console.log('row',r));return;}
-  fetch(SHEETS_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/json'},body:JSON.stringify({rows:rws})}).catch(e=>{});}
+  const body=JSON.stringify({rows:rws});
+  postQ=postQ.then(()=>fetch(SHEETS_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/json'},body,keepalive:true})).catch(e=>{});}
 function row(extra){ return Object.assign({CHSResponseID:'',ParticipantID:PID,ChildName:'ADULT',Age:'adult',
   Type:'',VignetteID:'',VignetteModel:'',QuestionIndex:'',QuestionModel:'',ItemID:'',IsCongruent:'',Answer:'',
   InitialYesNo:'',KeyedAnswer:'',Correct:'',ModelIDChosen:'',ModelIDCorrect:'',ModelIDCertainty:'',
@@ -957,16 +961,23 @@ function likPage(){const vid=likVids[vi]; const v=C.vigs[vid];
  app.innerHTML=`<div class="prog">Rating set ${vi+1} of 2</div><div class="card story">
  <h2>Remember ${v.c1} and ${v.c2}:</h2><div style="border-radius:12px;overflow:hidden;margin-bottom:8px;max-width:420px">${sceneSVG(VFULL[likVids[vi]])}</div>${v.parts.map(p=>`<p style="font-size:13.5px;color:#555">${fill(p,v)}</p>`).join('')}
  <p style="font-weight:600">For each behavior below: how likely is it that ${v.c1} and ${v.c2} also do this?</p>
- ${items.map((id,i)=> id.startsWith('__CHECK__') ? `<div class="likrow"><div class="txt" style="font-weight:600">To show you are reading carefully, set this slider to exactly ${id.slice(9)}.</div>
-   <input type="range" min="0" max="100" value="50" id="s${i}" data-item="${id}" oninput="document.getElementById('v${i}').textContent=this.value">
-   <div class="scalelab"><span>0</span><span class="val" id="v${i}">50</span><span>100</span></div></div>` : `<div class="likrow"><div style="display:flex;align-items:center;gap:12px;margin-bottom:6px">`+
+ <p style="font-size:13px;color:#666">Please move every slider. If you think the middle (50) is right, just click on the slider once.</p>
+ ${items.map((id,i)=> id.startsWith('__CHECK__') ? `<div class="likrow untouched" id="row${i}"><div class="txt" style="font-weight:600">To show you are reading carefully, set this slider to exactly ${id.slice(9)}.</div>
+   <input type="range" min="0" max="100" value="50" id="s${i}" data-item="${id}" oninput="touch(${i});document.getElementById('v${i}').textContent=this.value" onpointerdown="touch(${i})" onkeydown="touch(${i})">
+   <div class="scalelab"><span>0</span><span class="val" id="v${i}">–</span><span>100</span></div></div>` : `<div class="likrow untouched" id="row${i}"><div style="display:flex;align-items:center;gap:12px;margin-bottom:6px">`+
    `<img src="${IMG_BASE+C.defs[id].png}" style="width:72px;height:72px;object-fit:contain;border-radius:8px;background:#fff" alt="">`+
    `<div class="txt" style="margin:0">${fill(C.defs[id].text,v)}</div></div>
-   <input type="range" min="0" max="100" value="50" id="s${i}" data-item="${id}" oninput="document.getElementById('v${i}').textContent=this.value">
-   <div class="scalelab"><span>definitely would not</span><span class="val" id="v${i}">50</span><span>definitely would</span></div></div>`).join('')}
+   <input type="range" min="0" max="100" value="50" id="s${i}" data-item="${id}" oninput="touch(${i});document.getElementById('v${i}').textContent=this.value" onpointerdown="touch(${i})" onkeydown="touch(${i})">
+   <div class="scalelab"><span>definitely would not</span><span class="val" id="v${i}">–</span><span>definitely would</span></div></div>`).join('')}
+ <div id="likwarn" style="display:none;color:#a15c00;font-weight:600;margin:10px 0"></div>
  <button class="primary" onclick="likSubmit('${vid}',${items.length})">Submit ratings</button></div>`;
  window.scrollTo(0,0);}
+function touch(i){const r=document.getElementById('row'+i); if(r){r.classList.remove('untouched','missing');}}
 function likSubmit(vid,n){const v=C.vigs[vid]; const batch=[];
+ const missing=[]; for(let i=0;i<n;i++){const r=document.getElementById('row'+i); if(r&&r.classList.contains('untouched')){r.classList.add('missing');missing.push(r);}}
+ if(missing.length){const w=document.getElementById('likwarn');
+   w.textContent=`You haven't answered ${missing.length} question${missing.length>1?'s':''} yet (highlighted). Please move each slider, or click it once if you think 50 is right.`;
+   w.style.display='block'; missing[0].scrollIntoView({behavior:'smooth',block:'center'}); return;}
  for(let i=0;i<n;i++){const el=document.getElementById('s'+i);
    if(el.dataset.item.startsWith('__CHECK__')){
      const tgt=el.dataset.item.slice(9);

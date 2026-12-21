@@ -871,8 +871,11 @@ function sceneSVG(v) {
 }
 const VFULL={3:{model:'CS',char1:{ name: 'Kiva', img: 'Asset%2031.png', hair: '#E0A835', shirt: '#6BCB77', pants: '#154360', style: 'long'  },char2:{ name: 'Doop', img: 'Asset%2032.png', hair: '#9B5DE5', shirt: '#E74C3C', pants: '#2C3E50', style: 'short' },scene:'meadow_a'},4:{model:'AR',char1:{ name: 'Wex',   img: 'Asset%2033.png', hair: '#FFD84D', shirt: '#9B5DE5', pants: '#1A0E30', style: 'short'    },char2:{ name: 'Plara', img: 'Asset%2034.png', hair: '#4ECDC4', shirt: '#FF8FAB', pants: '#2C3E50', style: 'pigtails' },scene:'throne_a'},5:{model:'EM',char1:{ name: 'Nuu',  img: 'Asset%2035.png', hair: '#FF6EC7', shirt: '#2980B9', pants: '#1A3040', style: 'pigtails' },char2:{ name: 'Glim', img: 'Asset%2036.png', hair: '#6BCB77', shirt: '#E67E22', pants: '#2C3E50', style: 'short'    },scene:'market_b'},6:{model:'AR',char1:{ name: 'Tazo', img: 'Asset%2037.png', hair: '#9B5DE5', shirt: '#E91E8C', pants: '#1A0E30', style: 'long'  },char2:{ name: 'Vebb', img: 'Asset%2038.png', hair: '#FFD84D', shirt: '#3498DB', pants: '#154360', style: 'short' },scene:'cave_a'},7:{model:'CS',char1:{ name: 'Mip',   img: 'Asset%2039.png', hair: '#4ECDC4', shirt: '#FF6B6B', pants: '#1A3040', style: 'short' },char2:{ name: 'Creel', img: 'Asset%2040.png', hair: '#E0A835', shirt: '#27AE60', pants: '#2C3E50', style: 'long'  },scene:'home_b'},8:{model:'EM',char1:{ name: 'Yobi', img: 'Asset%2041.png', hair: '#FF6EC7', shirt: '#9B59B6', pants: '#154360', style: 'pigtails' },char2:{ name: 'Gorp', img: 'Asset%2042.png', hair: '#9B5DE5', shirt: '#E74C3C', pants: '#2C3E50', style: 'short'    },scene:'meadow_b'}};
 const qs=new URLSearchParams(location.search);
-const PID='AD_'+(qs.get('PROLIFIC_PID')||('anon'+Date.now()));
-const SESSION_ID=qs.get('SESSION_ID')||'', STUDY_ID=qs.get('STUDY_ID')||'';
+// Prolific preview leaves {{%...%}} placeholders unfilled: tag those runs as previews
+const clean=v=>(v&&!v.includes('{{'))?v:'';
+const rawPID=qs.get('PROLIFIC_PID')||'';
+const PID= clean(rawPID) ? 'AD_'+rawPID : (rawPID ? 'AD_PREVIEW_'+Date.now() : 'AD_anon'+Date.now());
+const SESSION_ID=clean(qs.get('SESSION_ID')), STUDY_ID=clean(qs.get('STUDY_ID'));
 // Prolific completion code: paste the code from the Prolific study page here
 const COMPLETION_CODE='47D416ED';
 const COMPLETE_URL='https://app.prolific.com/submissions/complete?cc='+COMPLETION_CODE;

@@ -938,7 +938,7 @@ const CHECKS={
  4:{q:'When Wex and Plara go places together, what happens?',ok:'Wex always goes first and Plara follows',no:'They take turns going first'},
  6:{q:'When visitors come to the cave, what do they do?',ok:'They greet Tazo first and ask Tazo\'s permission',no:'They greet whichever of the two they happen to see first'}};
 const vids=shuffle(Object.keys(C.vigs));
-const likVids=vids.slice(0,2);                 // part B stems (random 2)
+const likVids=shuffle(['4','8']);             // part B stems: top-up wave rates the under-filled V4 (AR) and V8 (EM)
 let stage=6, vi=0, ti=0;
 const model=id=>id.startsWith('NEW')?id.split('_')[1]:id.slice(0,2);
 function consentPage(){app.innerHTML=`<div class="card" style="font-size:13.5px;line-height:1.5">

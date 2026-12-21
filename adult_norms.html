@@ -19,6 +19,7 @@ input[type=range]{width:100%}
 .scalelab{display:flex;justify-content:space-between;font-size:11px;color:#888}
 .prog{font-size:12px;color:#999;margin-bottom:8px}
 .val{font-weight:600;color:#2d6cdf;font-size:12px;margin-left:6px}
+#app{-webkit-user-select:none;user-select:none}
 </style></head><body><div class="wrap" id="app"></div>
 <script>
 const SHEETS_URL = 'https://script.google.com/macros/s/AKfycbzv7KZ_R86dlnV3yH8Ry3eS5NQAX4EkuexFnWoqknGfHoNDOR1uOQUk2eyJIUGN7iRODA/exec';   // <-- PASTE NEW APPS SCRIPT DEPLOYMENT URL (new sheet, NOT the kids' sheet)
@@ -883,11 +884,48 @@ const app=document.getElementById('app');
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
 function fill(t,v){const boss=v.model==='AR'?v.c1:v.c1; const other=v.c2;
   return t.replaceAll('{char1}',v.c1).replaceAll('{char2}',v.c2).replaceAll('{boss}',boss).replaceAll('{other}',other);}
+
+// ---- integrity signals (logged once at the end as Type='adult-behavior') ----
+const BEH={webdriver:!!navigator.webdriver,ua:navigator.userAgent.slice(0,160),
+  screen:screen.width+'x'+screen.height,moves:0,touches:0,keys:0,blurs:0,hiddenMs:0,
+  copyTry:0,pasteTry:0,ctxMenu:0,pages:[]};
+let _hidAt=null,_pageT=performance.now(),_pageName='start';
+addEventListener('mousemove',()=>{BEH.moves++;},{passive:true});
+addEventListener('touchstart',()=>{BEH.touches++;},{passive:true});
+addEventListener('keydown',()=>{BEH.keys++;});
+addEventListener('blur',()=>{BEH.blurs++;});
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){_hidAt=performance.now();}
+  else if(_hidAt!==null){BEH.hiddenMs+=Math.round(performance.now()-_hidAt);_hidAt=null;}});
+['copy','cut'].forEach(ev=>document.addEventListener(ev,e=>{BEH.copyTry++;e.preventDefault();}));
+document.addEventListener('paste',()=>{BEH.pasteTry++;});
+document.addEventListener('contextmenu',e=>{BEH.ctxMenu++;e.preventDefault();});
+addEventListener('beforeunload',e=>{ if(PENDING.length && stage!==6){ flush(); } });
+function markPage(name){const now=performance.now();
+  BEH.pages.push([_pageName,Math.round((now-_pageT)/100)/10]); _pageT=now; _pageName=name;}
 function postRow(row){ postRows([row]); }
-let postQ=Promise.resolve();
-function postRows(rws){ if(!SHEETS_URL){rws.forEach(r=>console.log('row',r));return;}
+// Rows are buffered in the browser and sent in only TWO batches per person
+// (after the stories, and at the end), each retried until the sheet confirms 'ok'.
+const PENDING=[];
+function postRows(rws){ PENDING.push(...rws); }
+async function sendBatch(rws){
+  if(!SHEETS_URL){rws.forEach(r=>console.log('row',r));return true;}
   const body=JSON.stringify({rows:rws});
-  postQ=postQ.then(()=>fetch(SHEETS_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/json'},body,keepalive:true})).catch(e=>{});}
+  for(let attempt=0;attempt<8;attempt++){
+    try{
+      const r=await fetch(SHEETS_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body});
+      const t=await r.text();
+      if(t.trim().startsWith('ok')) return true;
+    }catch(e){}
+    await new Promise(res=>setTimeout(res,1500*(attempt+1)+Math.random()*1500));
+  }
+  return false;
+}
+let flushQ=Promise.resolve(true);
+function flush(){ if(!PENDING.length) return flushQ;
+  const batch=PENDING.splice(0,PENDING.length);
+  flushQ=flushQ.then(()=>sendBatch(batch)).then(ok=>{ if(!ok) PENDING.unshift(...batch); return ok; });
+  return flushQ; }
 function row(extra){ return Object.assign({CHSResponseID:SESSION_ID,ParticipantID:PID,ChildName:'ADULT',Age:'adult',
   Type:'',VignetteID:'',VignetteModel:'',QuestionIndex:'',QuestionModel:'',ItemID:'',IsCongruent:'',Answer:'',
   InitialYesNo:'',KeyedAnswer:'',Correct:'',ModelIDChosen:'',ModelIDCorrect:'',ModelIDCertainty:'',
@@ -959,7 +997,7 @@ function checkPage(){const vid=vids[vi]; const ch=CHECKS[vid];
  ${opts.map(o=>`<button class="opt" onclick="checkAnswer('${vid}',this.textContent)">${o}</button>`).join('')}</div>`;}
 function checkAnswer(vid,ans){const ch=CHECKS[vid];
  postRow(row({Type:'adult-check',VignetteID:vid,Answer:ans,KeyedAnswer:ch.ok,Correct:String(ans===ch.ok).toUpperCase()}));
- vi++; if(vi<6){stage=1;render();} else {stage=3;vi=0;render();}}
+ vi++; if(vi<6){stage=1;render();} else {flush();stage=3;vi=0;render();}}
 function likPage(){const vid=likVids[vi]; const v=C.vigs[vid];
  const items=shuffle(Object.keys(C.defs).slice());
  const tgt= vi===0?85:15;
@@ -996,11 +1034,16 @@ function likSubmit(vid,n){const v=C.vigs[vid]; const batch=[];
  postRows(batch);
  vi++; if(vi<2){render();} else {stage=4;render();}}
 function done(){app.innerHTML=`<div class="card"><h1>All done — thank you!</h1>
-<p>Saving your answers and returning you to Prolific…</p>
-<p style="font-size:13px;color:#666">If you are not redirected in a few seconds, <a href="${COMPLETE_URL}">click here to return to Prolific</a>. Your completion code is <b>${COMPLETION_CODE}</b>.</p></div>`;
- postRow(row({Type:'adult-done',CBList:STUDY_ID}));
- // wait for every queued row to finish sending (max 8 s), then send them back to Prolific
- Promise.race([postQ,new Promise(r=>setTimeout(r,8000))]).then(()=>{location.href=COMPLETE_URL;});}
-function render(){[intro,storyPage,trialPage,likPage,done,checkPage,consentPage][stage]();window.scrollTo(0,0);}
+<p id="savemsg">Saving your answers — please keep this page open for a few seconds…</p>
+<p id="manual" style="display:none;font-size:13px;color:#666"><a href="${COMPLETE_URL}">Click here to return to Prolific</a>. Your completion code is <b>${COMPLETION_CODE}</b>.</p></div>`;
+ BEH.totalSec=Math.round(performance.now()/1000);
+ postRows([row({Type:'adult-behavior',Answer:JSON.stringify(BEH)}),row({Type:'adult-done',CBList:STUDY_ID})]);
+ const showManual=()=>{document.getElementById('manual').style.display='block';};
+ setTimeout(showManual,45000);   // never trap anyone: manual link after 45 s regardless
+ flush().then(ok=>{ if(!PENDING.length){ document.getElementById('savemsg').textContent='Saved! Returning you to Prolific…'; location.href=COMPLETE_URL; }
+   else { return flush().then(ok2=>{ document.getElementById('savemsg').textContent=ok2?'Saved! Returning you to Prolific…':'Thank you! Please use the link below to return to Prolific.';
+     if(ok2) location.href=COMPLETE_URL; else showManual(); }); } });}
+function render(){markPage(['intro','story','trial','lik','done','check','consent'][stage]+'_'+vi+'_'+ti);
+ [intro,storyPage,trialPage,likPage,done,checkPage,consentPage][stage]();window.scrollTo(0,0);}
 render();
 </script></body></html>
